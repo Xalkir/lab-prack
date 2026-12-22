@@ -1,11 +1,12 @@
 
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { Movie } from '../types/movie'
 import { useTags } from '../hooks/useTags'
 
 type MovieDetailsPageProps = {
   movies: Movie[]
-  onDelete: (id: string) => void
+  onDelete: (id: string) => Promise<void>
 }
 
 export function MovieDetailsPage({
@@ -15,6 +16,9 @@ export function MovieDetailsPage({
   const { id } = useParams()
   const navigate = useNavigate()
   const { load } = useTags()
+
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
 
   const movie = movies.find((item) => item.id === id)
 
@@ -28,39 +32,49 @@ export function MovieDetailsPage({
     )
   }
 
+  const currentMovie = movie
+
   const genreName =
     load.status === 'success'
-      ? load.data.find((tag) => tag.id === movie.genre)?.name ?? movie.genre
-      : movie.genre
+      ? load.data.find((tag) => tag.id === currentMovie.genre)?.name ??
+        currentMovie.genre
+      : currentMovie.genre
 
-  function handleDelete() {
-    const currentMovie = movies.find((item) => item.id === id)
-
-    if (!currentMovie) {
-      return
-    }
-
+  async function handleDelete() {
     const confirmed = window.confirm(
       `Удалить «${currentMovie.title}»? Это действие нельзя отменить.`,
     )
 
-    if (confirmed) {
-      onDelete(currentMovie.id)
+    if (!confirmed) return
+
+    setPending(true)
+    setError('')
+
+    try {
+      await onDelete(currentMovie.id)
       navigate('/movies')
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Не удалось удалить запись.',
+      )
+    } finally {
+      setPending(false)
     }
   }
 
   return (
     <section>
-      <h1>{movie.title}</h1>
+      <h1>{currentMovie.title}</h1>
 
       <p>
-        <strong>Описание:</strong> {movie.description}
+        <strong>Описание:</strong> {currentMovie.description}
       </p>
 
       <p>
         <strong>Тип:</strong>{' '}
-        {movie.type === 'movie' ? 'Фильм' : 'Сериал'}
+        {currentMovie.type === 'movie' ? 'Фильм' : 'Сериал'}
       </p>
 
       <p>
@@ -68,24 +82,30 @@ export function MovieDetailsPage({
       </p>
 
       <p>
-        <strong>Год выпуска:</strong> {movie.year}
+        <strong>Год выпуска:</strong> {currentMovie.year}
       </p>
 
       <p>
-        <strong>Рейтинг:</strong> {movie.rating}
+        <strong>Рейтинг:</strong> {currentMovie.rating}
       </p>
 
       <p>
-        <strong>Страна:</strong> {movie.country}
+        <strong>Страна:</strong> {currentMovie.country}
       </p>
+
+      {error && <p role="alert">{error}</p>}
 
       <div className="movie-actions">
-        <Link to={`/movies/${movie.id}/edit`}>
+        <Link to={`/movies/${currentMovie.id}/edit`}>
           Редактировать
         </Link>
 
-        <button type="button" onClick={handleDelete}>
-          Удалить
+        <button
+          type="button"
+          onClick={handleDelete}
+          disabled={pending}
+        >
+          {pending ? 'Удаление...' : 'Удалить'}
         </button>
 
         <Link to="/movies">

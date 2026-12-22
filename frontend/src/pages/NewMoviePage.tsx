@@ -4,14 +4,14 @@ import { MovieForm } from '../components/MovieForm'
 import type { Movie } from '../types/movie'
 
 type NewMoviePageProps = {
-  onCreate: (movie: Omit<Movie, 'id'>) => string
+  onCreate: (movie: Omit<Movie, 'id'>) => Promise<string>
 }
 
 export function NewMoviePage({ onCreate }: NewMoviePageProps) {
   const navigate = useNavigate()
 
-  function handleSave(movie: Omit<Movie, 'id'>) {
-    const id = onCreate(movie)
+  async function handleSave(movie: Omit<Movie, 'id'>) {
+    const id = await onCreate(movie)
     navigate(`/movies/${id}`)
   }
 

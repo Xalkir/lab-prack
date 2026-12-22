@@ -1,5 +1,6 @@
 
 import type { Tag } from '../types/tag'
+import { supabase } from '../lib/supabase'
 
 function isTag(value: unknown): value is Tag {
   if (typeof value !== 'object' || value === null) {
@@ -32,21 +33,24 @@ export function parseTags(value: unknown): Tag[] {
   return tags
 }
 
-const tagsUrl = `${import.meta.env.BASE_URL}demo/tags.json`
+export async function getTags(
+  signal: AbortSignal,
+): Promise<Tag[]> {
+  const { data, error } = await supabase
+    .from('genres')
+    .select('id, name')
+    .order('name')
+    .abortSignal(signal)
 
-export async function getTags(signal: AbortSignal): Promise<Tag[]> {
-  const response = await fetch(tagsUrl, {
-    signal,
-    cache: 'no-store',
-  })
+  if (signal.aborted) {
+    throw new DOMException('Запрос отменён', 'AbortError')
+  }
 
-  if (!response.ok) {
+  if (error) {
     throw new Error(
-      `Не удалось загрузить жанры: HTTP ${response.status}`,
+      `Не удалось загрузить жанры: ${error.message}`,
     )
   }
 
-  const value: unknown = await response.json()
-
-  return parseTags(value)
+  return parseTags(data)
 }

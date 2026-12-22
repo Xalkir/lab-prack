@@ -5,7 +5,10 @@ import type { Movie } from '../types/movie'
 
 type EditMoviePageProps = {
   movies: Movie[]
-  onUpdate: (movie: Movie) => void
+  onUpdate: (
+    id: string,
+    movie: Omit<Movie, 'id'>,
+  ) => Promise<void>
 }
 
 export function EditMoviePage({
@@ -26,23 +29,23 @@ export function EditMoviePage({
     )
   }
 
-  function handleSave(updatedFields: Omit<Movie, 'id'>) {
-  onUpdate({
-    ...updatedFields,
-    id: id!,
-  })
+  const currentMovie = movie
 
-  navigate(`/movies/${id}`)
-}
+  async function handleSave(
+    updatedFields: Omit<Movie, 'id'>,
+  ) {
+    await onUpdate(currentMovie.id, updatedFields)
+    navigate(`/movies/${currentMovie.id}`)
+  }
 
   return (
     <section>
       <h1>Редактирование фильма или сериала</h1>
 
       <MovieForm
-        initialMovie={movie}
+        initialMovie={currentMovie}
         onSave={handleSave}
-        onCancel={() => navigate(`/movies/${movie.id}`)}
+        onCancel={() => navigate(`/movies/${currentMovie.id}`)}
       />
     </section>
   )

@@ -5,7 +5,7 @@ import { useTags } from '../hooks/useTags'
 
 type MovieFormProps = {
   initialMovie?: Movie
-  onSave: (movie: Omit<Movie, 'id'>) => void
+  onSave: (movie: Omit<Movie, 'id'>) => Promise<unknown>
   onCancel: () => void
   cancelLabel?: string
 }
@@ -33,7 +33,9 @@ export function MovieForm({
   const [country, setCountry] = useState(
     initialMovie?.country ?? '',
   )
+
   const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
 
   const { load, retry } = useTags()
 
@@ -46,8 +48,10 @@ export function MovieForm({
   const canSave =
     load.status === 'success' && selectedTagExists
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    if (pending) return
 
     if (!canSave) {
       setError(
@@ -90,16 +94,27 @@ export function MovieForm({
     }
 
     setError('')
+    setPending(true)
 
-    onSave({
-      title: title.trim(),
-      description: description.trim(),
-      type,
-      genre,
-      year: numericYear,
-      rating: numericRating,
-      country: country.trim(),
-    })
+    try {
+      await onSave({
+        title: title.trim(),
+        description: description.trim(),
+        type,
+        genre,
+        year: numericYear,
+        rating: numericRating,
+        country: country.trim(),
+      })
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Не удалось сохранить запись.',
+      )
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
@@ -112,6 +127,7 @@ export function MovieForm({
         minLength={2}
         maxLength={100}
         required
+        disabled={pending}
       />
 
       <label htmlFor="movie-description">Описание *</label>
@@ -120,6 +136,7 @@ export function MovieForm({
         value={description}
         onChange={(event) => setDescription(event.target.value)}
         required
+        disabled={pending}
       />
 
       <label htmlFor="movie-type">Тип *</label>
@@ -129,6 +146,7 @@ export function MovieForm({
         onChange={(event) =>
           setType(event.target.value as MovieType)
         }
+        disabled={pending}
       >
         <option value="movie">Фильм</option>
         <option value="series">Сериал</option>
@@ -139,7 +157,9 @@ export function MovieForm({
         id="movie-genre"
         value={genre}
         required
-        disabled={load.status !== 'success' || tags.length === 0}
+        disabled={
+          pending || load.status !== 'success' || tags.length === 0
+        }
         onChange={(event) => setGenre(event.target.value)}
       >
         <option value="">Выберите жанр</option>
@@ -157,6 +177,16 @@ export function MovieForm({
         ))}
       </select>
 
+      {load.status === 'success' && (
+        <button
+          type="button"
+          onClick={retry}
+          disabled={pending}
+        >
+          Обновить справочник
+        </button>
+      )}
+
       {load.status === 'loading' && (
         <p role="status">Загружаем жанры...</p>
       )}
@@ -164,7 +194,11 @@ export function MovieForm({
       {load.status === 'error' && (
         <div>
           <p role="alert">{load.message}</p>
-          <button type="button" onClick={retry}>
+          <button
+            type="button"
+            onClick={retry}
+            disabled={pending}
+          >
             Повторить загрузку
           </button>
         </div>
@@ -175,7 +209,11 @@ export function MovieForm({
           <p role="status">
             Жанры пока отсутствуют. Сохранение недоступно.
           </p>
-          <button type="button" onClick={retry}>
+          <button
+            type="button"
+            onClick={retry}
+            disabled={pending}
+          >
             Повторить загрузку
           </button>
         </div>
@@ -200,6 +238,7 @@ export function MovieForm({
         min="1888"
         max={new Date().getFullYear()}
         required
+        disabled={pending}
       />
 
       <label htmlFor="movie-rating">
@@ -214,6 +253,7 @@ export function MovieForm({
         max="10"
         step="0.1"
         required
+        disabled={pending}
       />
 
       <label htmlFor="movie-country">Страна *</label>
@@ -222,15 +262,27 @@ export function MovieForm({
         value={country}
         onChange={(event) => setCountry(event.target.value)}
         required
+        disabled={pending}
       />
 
       {error && <p role="alert">{error}</p>}
 
-      <button type="submit" disabled={!canSave}>
-        {initialMovie ? 'Сохранить изменения' : 'Сохранить'}
+      <button
+        type="submit"
+        disabled={!canSave || pending}
+      >
+        {pending
+          ? 'Сохранение...'
+          : initialMovie
+            ? 'Сохранить изменения'
+            : 'Сохранить'}
       </button>
 
-      <button type="button" onClick={onCancel}>
+      <button
+        type="button"
+        onClick={onCancel}
+        disabled={pending}
+      >
         {cancelLabel}
       </button>
     </form>

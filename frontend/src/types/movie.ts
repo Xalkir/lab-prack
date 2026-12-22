@@ -1,3 +1,4 @@
+
 export type MovieType = 'movie' | 'series'
 
 export type Movie = {
@@ -6,6 +7,7 @@ export type Movie = {
   description: string
   type: MovieType
   genre: string
+  genreName?: string
   year: number
   rating: number
   country: string
