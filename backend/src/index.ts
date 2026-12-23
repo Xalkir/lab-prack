@@ -5,7 +5,12 @@ import { calculateMovieSummary, type SummaryMovie } from './summary.js'
 import { HttpError, parseDateRange, parseMovieDraft } from './validation.js'
 
 const app = express()
-const port = Number(process.env.PORT ?? 3000)
+const rawPort = process.env.PORT ?? '3000'
+const port = Number(rawPort)
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error('PORT must be a valid positive port number.')
+}
+const host = process.env.HOST ?? '0.0.0.0'
 const frontendOrigin = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173'
 const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, '')
 const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY
@@ -162,4 +167,4 @@ const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, _
 }
 app.use(errorHandler)
 
-app.listen(port, () => console.log(`API запущен: http://localhost:${port}`))
+app.listen(port, host, () => console.log(`API is listening on ${host}:${port}`))

@@ -1,6 +1,8 @@
-node_modules/
-dist/
+# Local environment files and dependencies
 .env
 .env.*
 !.env.example
-*.local
+node_modules/
+**/node_modules/
+**/dist/
+*.log
